@@ -1,0 +1,53 @@
+HƯỚNG DẪN TẠO ĐỀ THI TOEIC BẰNG FILE EXCEL (SMART IMPORT)
+=========================================================
+
+Hệ thống cho phép bạn tạo một đề thi hoàn chỉnh hàng trăm câu hỏi chỉ trong vòng 1 phút bằng cách nhập file Excel và Zip chứa âm thanh/hình ảnh.
+
+1. CẤU TRÚC FILE EXCEL
+----------------------
+File Excel cần có các cột sau (tên cột phải chính xác):
+
+* **Part** (Số): Từ 1 đến 7.
+* **Group_ID** (Chữ/Số): Dùng để gom nhóm các câu hỏi chung 1 bài đọc/nghe.
+    - Với Part 1, 2, 5 (Câu hỏi đơn): ĐỂ TRỐNG cột này.
+    - Với Part 3, 4, 6, 7 (Câu hỏi chùm): Các câu hỏi chung 1 bài bắt buộc phải có cùng mã (Ví dụ: "G101").
+* **Q_Number** (Số): Số thứ tự câu hỏi trong đề (1 đến 200).
+* **Question_Text** (Chữ): Nội dung câu hỏi.
+* **Option_A**, **Option_B**, **Option_C**, **Option_D**: Nội dung các đáp án.
+* **Correct_Answer**: Đáp án đúng (chỉ điền A, B, C hoặc D).
+* **Explanation**: Giải thích chi tiết (sẽ hiện khi xem kết quả).
+* **Media_File**: Tên file ảnh hoặc âm thanh. (Ví dụ: "audio_part1_q1.mp3" hoặc "hinh_q1.jpg").
+* **Transcript_Passage**: Nội dung bài đọc (cho Part 6, 7) hoặc lời thoại (Transcript). Chỉ cần điền ở dòng đầu tiên của Group.
+
+2. CÁCH ĐIỀN DỮ LIỆU THÔNG MINH
+-------------------------------
+
+A. Với Part 1, 2, 5 (Câu hỏi đơn lẻ):
+   - Mỗi dòng là 1 câu hỏi.
+   - Điền tên file ảnh/audio vào cột `Media_File` tương ứng cho từng câu.
+
+B. Với Part 3, 4, 6, 7 (Câu hỏi chùm - Group):
+   - Ví dụ: 3 câu 32, 33, 34 chung 1 đoạn hội thoại.
+   - Bước 1: Điền `Group_ID` giống nhau cho cả 3 dòng này (Ví dụ: "PART3_01").
+   - Bước 2: Tại dòng đầu tiên (câu 32), điền tên file Audio chung vào cột `Media_File`.
+   - Các dòng sau (33, 34) không cần điền lại file Audio, hệ thống tự hiểu chúng thuộc nhóm "PART3_01".
+
+3. CHUẨN BỊ FILE MEDIA (ZIP)
+----------------------------
+* Gom tất cả các file ảnh (.jpg, .png) và âm thanh (.mp3) vào một thư mục.
+* Nén thư mục đó lại thành file `.zip`.
+* LƯU Ý QUAN TRỌNG: Tên file trong Zip phải KHỚP CHÍNH XÁC với tên đã điền trong cột `Media_File` của Excel. 
+  (Ví dụ: Excel ghi "q1.jpg" thì trong Zip phải có file "q1.jpg").
+
+4. CÁC BƯỚC THỰC HIỆN TRÊN WEBSITE
+----------------------------------
+1. Truy cập trang Admin Import: `http://localhost:3000/admin/import`
+2. Chọn Tab "Smart Bulk Import".
+3. Bước 1: Kéo thả file Excel vào ô đầu tiên. 
+   -> Hệ thống sẽ tự động kiểm tra lỗi (thiếu đáp án, sai mã...).
+4. Bước 2: Nếu Excel hợp lệ, ô upload Zip sẽ hiện ra. Kéo thả file Zip vào.
+5. Nhấn "Start Import".
+   -> Hệ thống tự động upload ảnh/nhạc lên Cloud và tạo đề thi.
+
+=========================================================
+MẸO: Bạn có thể tải file Excel mẫu chuẩn ngay trên trang web để đỡ mất công tạo cột.
