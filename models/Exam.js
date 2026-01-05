@@ -1,164 +1,195 @@
 const mongoose = require('mongoose');
 
 // -----------------------------------------------------------------------------
-// Sub-Schema: Question
-// Represents a single question.
-// Used directly in Parts 1, 2, 5.
-// Used inside "Groups" for Parts 3, 4, 6, 7.
+// Sub-Schema: Resource
+// Represents a single resource (audio, image, or text passage)
 // -----------------------------------------------------------------------------
-const QuestionSchema = new mongoose.Schema({
-  question_number: {
-    type: Number,
-    required: true
-  },
-  text: {
-    type: String,
-    trim: true,
-    default: null // Optional: Some questions (like Part 1, 2) rely solely on media
-  },
-  image: {
-    type: String, // Cloudinary URL
-    default: null
-  },
-  audio: {
-    type: String, // Cloudinary URL (Specific to the question, mostly Part 1)
-    default: null
-  },
-  options: {
-    type: [String], // Expecting array of 3 or 4 strings. Index 0->A, 1->B, 2->C, 3->D
-    validate: {
-      validator: function (v) {
-        // Part 2 has 3 options (A-C), others have 4 (A-D)
-        return v && (v.length === 3 || v.length === 4);
-      },
-      message: 'Options array must contain 3 or 4 items.'
+const ResourceSchema = new mongoose.Schema({
+    type: {
+        type: String,
+        enum: ['audio', 'image', 'text'],
+        required: true
     },
-    required: true
-  },
-  correct_answer: {
-    type: String,
-    enum: ['A', 'B', 'C', 'D'],
-    required: true
-  },
-  explanation: {
-    type: String, // Explaining why the answer is correct
-    default: ''
-  }
-}, { _id: true }); // Keep _id for tracking results later
+    url: {
+        type: String, // Cloudinary URL for audio/image
+        default: null
+    },
+    content: {
+        type: String, // Raw text for reading passages
+        default: null
+    },
+    filename: {
+        type: String, // Original filename for reference
+        default: null
+    }
+}, { _id: false });
 
 // -----------------------------------------------------------------------------
-// Sub-Schema: Group
-// Represents a grouping of questions sharing a common resource.
-// Used in Parts 3, 4, 6, 7.
+// Sub-Schema: Question
+// Represents a single question within a group
 // -----------------------------------------------------------------------------
-const GroupSchema = new mongoose.Schema({
-  // Common content for the group
-  group_content: {
-    audio: {
-      type: String, // Cloudinary URL (Parts 3, 4)
-      default: null
-    },
-    image: {
-      type: String, // Cloudinary URL (Parts 6, 7 - if passage is an image)
-      default: null
+const QuestionSchema = new mongoose.Schema({
+    question_number: {
+        type: Number,
+        required: true
     },
     text: {
-      type: String, // Reading passage text (Parts 6, 7)
-      default: null
+        type: String,
+        default: '' // Some questions (Part 1, 2) may not have text
+    },
+    options: {
+        type: [String],
+        validate: {
+            validator: function (v) {
+                return v && (v.length === 3 || v.length === 4);
+            },
+            message: 'Options must contain 3 or 4 items'
+        },
+        required: true
+    },
+    correct_answer: {
+        type: String,
+        enum: ['A', 'B', 'C', 'D'],
+        required: true
+    },
+    explanation: {
+        type: String,
+        default: ''
     }
-  },
-  questions: [QuestionSchema]
+}, { _id: true });
+
+// -----------------------------------------------------------------------------
+// Sub-Schema: Item Group
+// The core unit: groups questions with their shared resources
+// -----------------------------------------------------------------------------
+const ItemGroupSchema = new mongoose.Schema({
+    group_id: {
+        type: String,
+        required: true // e.g., "G_101", "G_102" for Excel mapping
+    },
+    // ARRAY of resources to support:
+    // - Part 1,2,5: 1 resource (image/audio)
+    // - Part 3,4: 1 audio
+    // - Part 6: 1 text passage
+    // - Part 7: 1-3 passages (single/double/triple)
+    resources: {
+        type: [ResourceSchema],
+        default: []
+    },
+    questions: {
+        type: [QuestionSchema],
+        required: true,
+        validate: {
+            validator: function (v) {
+                return v && v.length > 0;
+            },
+            message: 'Each group must have at least one question'
+        }
+    }
 }, { _id: true });
 
 // -----------------------------------------------------------------------------
 // Sub-Schema: Part
-// Represents one of the 7 parts of the TOEIC exam.
+// Represents one of the 7 TOEIC parts
 // -----------------------------------------------------------------------------
 const PartSchema = new mongoose.Schema({
-  part_number: {
-    type: Number,
-    required: true,
-    min: 1,
-    max: 7
-  },
-  title: {
-    type: String,
-    required: true,
-    trim: true // e.g., "Part 1: Photographs"
-  },
-  directions: {
-    type: String,
-    default: '' // Instructions read/shown before the part
-  },
-
-  // To distinguish structuring
-  type: {
-    type: String,
-    enum: ['single', 'grouped'],
-    required: true
-  },
-
-  // For "Single Question Parts" (1, 2, 5)
-  // These parts have a direct list of isolated questions.
-  questions: {
-    type: [QuestionSchema],
-    default: []
-  },
-
-  // For "Grouped Question Parts" (3, 4, 6, 7)
-  // These parts have questions grouped by conversation or passage.
-  groups: {
-    type: [GroupSchema],
-    default: []
-  }
+    part_number: {
+        type: Number,
+        required: true,
+        min: 1,
+        max: 7
+    },
+    title: {
+        type: String,
+        required: true
+    },
+    directions: {
+        type: String,
+        default: ''
+    },
+    // GLOBAL AUDIO for Listening Parts (1-4)
+    // This is the 45-minute audio file that contains all listening sections
+    global_audio: {
+        type: String, // Cloudinary URL
+        default: null
+    },
+    // Array of item groups
+    groups: {
+        type: [ItemGroupSchema],
+        default: []
+    }
 }, { _id: true });
 
 // -----------------------------------------------------------------------------
 // Main Schema: Exam
 // -----------------------------------------------------------------------------
 const ExamSchema = new mongoose.Schema({
-  title: {
-    type: String,
-    required: true,
-    trim: true
-  },
-  listening_audio: {
-    type: String, // Global audio for Parts 1-4
-    default: null
-  },
-  description: {
-    type: String,
-    trim: true,
-    default: ''
-  },
-  duration: {
-    type: Number,
-    default: 120 // Duration in minutes
-  },
-  total_score: {
-    type: Number,
-    default: 990 // Standard TOEIC score
-  },
-
-  // The 7 Parts
-  parts: {
-    type: [PartSchema],
-    validate: {
-      validator: function (v) {
-        // Allows empty array for initial creation, but warns if not 7 when populated
-        return v.length === 0 || v.length === 7;
-      },
-      message: 'A complete TOEIC Exam must have exactly 7 parts.'
+    title: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    description: {
+        type: String,
+        default: ''
+    },
+    duration: {
+        type: Number,
+        default: 120 // minutes
+    },
+    is_published: {
+        type: Boolean,
+        default: false
+    },
+    is_deleted: {
+        type: Boolean,
+        default: false
+    },
+    created_by: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null
+    },
+    parts: {
+        type: [PartSchema],
+        validate: {
+            validator: function (v) {
+                return v && v.length > 0;
+            },
+            message: 'Exam must have at least one part'
+        }
     }
-  },
-
-  // Metadata
-  is_published: {
-    type: Boolean,
-    default: false
-  }
 }, {
-  timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }
+    timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }
 });
 
+// -----------------------------------------------------------------------------
+// Virtual: Total Question Count
+// -----------------------------------------------------------------------------
+ExamSchema.virtual('total_questions').get(function () {
+    let count = 0;
+    this.parts.forEach(part => {
+        part.groups.forEach(group => {
+            count += group.questions.length;
+        });
+    });
+    return count;
+});
+
+// -----------------------------------------------------------------------------
+// Methods
+// -----------------------------------------------------------------------------
+ExamSchema.methods.getQuestionById = function (questionId) {
+    for (const part of this.parts) {
+        for (const group of part.groups) {
+            const question = group.questions.id(questionId);
+            if (question) return question;
+        }
+    }
+    return null;
+};
+
+// -----------------------------------------------------------------------------
+// Export
+// -----------------------------------------------------------------------------
 module.exports = mongoose.model('Exam', ExamSchema);

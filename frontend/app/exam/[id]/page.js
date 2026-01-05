@@ -21,40 +21,21 @@ export default function ExamPage() {
         const fetchExam = async () => {
             try {
                 setLoading(true);
-                // Simulator for demo purposes:
-                // If you have a real backend, uncomment the fetch lines below
-                // const res = await fetch(`http://localhost:5000/api/exams/${examId}`);
-                // const data = await res.json();
-                // setExam(data);
+                const token = localStorage.getItem('userInfo') ? JSON.parse(localStorage.getItem('userInfo')).token : null;
+                // Fetch from Real API
+                const res = await fetch(`http://localhost:5000/api/exams/${examId}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
 
-                // Mock Data Fallback
-                setTimeout(() => {
-                    setExam({
-                        title: "TOEIC Full Simulation Test 1",
-                        parts: [
-                            {
-                                part_number: 1, title: "Part 1: Photographs", type: 'single', questions: [
-                                    { _id: "q1", question_number: 1, text: "Look at the picture marked Number 1 in your test book.", image: "https://via.placeholder.com/600x400", options: ["A", "B", "C", "D"] },
-                                    { _id: "q2", question_number: 2, text: "Look at the picture marked Number 2 in your test book.", audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", options: ["A", "B", "C", "D"] }
-                                ]
-                            },
-                            {
-                                part_number: 3, title: "Part 3: Conversations", type: 'grouped', groups: [
-                                    {
-                                        group_content: { audio: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" }, questions: [
-                                            { _id: "q32", question_number: 32, text: "Where does the conversation take place?", options: ["A", "B", "C", "D"] },
-                                            { _id: "q33", question_number: 33, text: "What imply about the man?", options: ["A", "B", "C", "D"] }
-                                        ]
-                                    }
-                                ]
-                            }
-                        ]
-                    });
-                    setLoading(false);
-                }, 1000);
+                if (!res.ok) throw new Error("Exam not found");
+
+                const data = await res.json();
+                setExam(data);
+                setLoading(false);
 
             } catch (err) {
                 console.error("Failed to fetch exam", err);
+                // Fallback to error state or redirect
                 setLoading(false);
             }
         };
@@ -70,10 +51,11 @@ export default function ExamPage() {
         handleSubmit();
     };
 
-    const { timeLeft, formatTime } = useExamTimer(examId, 7200, handleTimeUp);
+    const { timeLeft, formatTime } = useExamTimer(examId, exam?.duration ? exam.duration * 60 : 7200, handleTimeUp);
 
     // -- 3. Event Handlers --
     const handleOptionSelect = (qId, option) => {
+        // ... (No change needed here, reusing existing logic)
         setUserAnswers(prev => ({
             ...prev,
             [qId]: option
@@ -90,11 +72,37 @@ export default function ExamPage() {
     const handleSubmit = async () => {
         const confirmSubmit = confirm("Are you sure you want to submit?");
         if (!confirmSubmit) return;
-        console.log("Submitting Answers:", userAnswers);
+
+        try {
+            const token = localStorage.getItem('userInfo') ? JSON.parse(localStorage.getItem('userInfo')).token : null;
+            const res = await fetch(`http://localhost:5000/api/exams/${examId}/submit`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    userAnswers: userAnswers,
+                    duration: (exam.duration * 60) - timeLeft // Calculate time taken
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                // Redirect to Result Page
+                router.push(`/exam/${examId}/result/${data.resultId}`);
+            } else {
+                alert("Submission failed: " + data.message);
+            }
+
+        } catch (e) {
+            console.error(e);
+            alert("Error submitting exam.");
+        }
     };
 
     // -- 4. Render Loading/Error --
-    if (loading || !exam) {
+    if (loading) {
         return (
             <div className="flex h-screen items-center justify-center bg-gray-50">
                 <div className="text-center">

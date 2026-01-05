@@ -34,25 +34,39 @@ exports.registerUser = async (req, res) => {
 // LOGIN
 exports.loginUser = async (req, res) => {
     const { email, password } = req.body;
+    console.log("Login attempt:", { email, password });
 
     try {
         const user = await User.findOne({ email });
+        console.log("User found:", user ? "YES" : "NO");
 
-        if (user && (await user.matchPassword(password))) {
-            res.json({
-                _id: user._id,
-                username: user.username,
-                email: user.email,
-                role: user.role,
-                token: generateToken(user._id),
-            });
-        } else {
-            res.status(401).json({ message: 'Invalid email or password' });
+        if (user) {
+            console.log("User role:", user.role);
+            console.log("Stored hash:", user.password);
+            const isMatch = await user.matchPassword(password);
+            console.log("Password match:", isMatch);
+
+            if (isMatch) {
+                res.json({
+                    _id: user._id,
+                    username: user.username,
+                    email: user.email,
+                    role: user.role,
+                    token: generateToken(user._id),
+                });
+                return;
+            }
         }
+
+        console.log("Login failed: Invalid credentials");
+        res.status(401).json({ message: 'Invalid email or password' });
+
     } catch (error) {
+        console.error("Login error:", error);
         res.status(500).json({ message: error.message });
     }
 };
+
 
 // GET PROFILE
 exports.getUserProfile = async (req, res) => {

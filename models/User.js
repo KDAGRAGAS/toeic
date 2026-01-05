@@ -5,7 +5,9 @@ const UserSchema = new mongoose.Schema({
     username: { type: String, required: true, unique: true, trim: true },
     email: { type: String, required: true, unique: true, trim: true },
     password: { type: String, required: true },
+    avatar: { type: String, default: null },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    is_banned: { type: Boolean, default: false },
     history: [{
         examId: { type: mongoose.Schema.Types.ObjectId, ref: 'Exam' },
         score: Number,

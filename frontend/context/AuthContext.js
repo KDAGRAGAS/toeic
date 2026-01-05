@@ -33,7 +33,7 @@ export const AuthProvider = ({ children }) => {
             localStorage.setItem('userInfo', JSON.stringify(data));
             setUser(data);
             if (data.role === 'admin') router.push('/admin/import');
-            else router.push('/');
+            else router.push('/dashboard');
 
             return { success: true };
         } catch (error) {

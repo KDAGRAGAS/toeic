@@ -24,6 +24,8 @@ if (process.env.MONGODB_URI) {
 // Routes
 app.use('/api/exams', examRoutes);
 app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
+app.use('/api/practice', require('./routes/practiceRoutes'));
 
 // Base Route
 app.get('/', (req, res) => {

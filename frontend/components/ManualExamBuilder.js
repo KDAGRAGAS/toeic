@@ -41,9 +41,75 @@ export default function ManualExamBuilder() {
         setParts(newParts);
     };
 
-    const handleSave = () => {
-        alert("Manual Creator Logic would go here. It would convert this state to the Exam Schema JSON and POST to API.");
-        console.log({ title: examMeta.title, parts });
+    const handleSave = async () => {
+        if (!examMeta.title.trim()) {
+            alert("Please enter an exam title!");
+            return;
+        }
+
+        // Validate at least one question exists
+        const totalQuestions = parts.reduce((sum, p) => sum + p.questions.length, 0);
+        if (totalQuestions === 0) {
+            alert("Please add at least one question!");
+            return;
+        }
+
+        // Convert to Exam Schema format
+        const examData = {
+            title: examMeta.title,
+            duration: examMeta.duration,
+            parts: parts.map(part => ({
+                part_number: part.id,
+                questions: part.questions.map((q, idx) => ({
+                    question_number: idx + 1,
+                    text: q.text || '',
+                    options: [q.optionA || '', q.optionB || '', q.optionC || '', q.optionD || ''],
+                    correct_answer: q.correct,
+                    explanation: q.explanation || '',
+                    image: null,
+                    audio: null
+                }))
+            })).filter(p => p.questions.length > 0) // Only include parts with questions
+        };
+
+        try {
+            const token = JSON.parse(localStorage.getItem('userInfo'))?.token;
+            if (!token) {
+                alert("Please login first!");
+                return;
+            }
+
+            const res = await fetch('http://localhost:5000/api/exams/manual', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(examData)
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+                alert(`Exam created successfully! ID: ${data.examId}`);
+                // Reset form
+                setExamMeta({ title: '', duration: 120 });
+                setParts([
+                    { id: 1, name: 'Part 1', questions: [] },
+                    { id: 2, name: 'Part 2', questions: [] },
+                    { id: 3, name: 'Part 3', questions: [] },
+                    { id: 4, name: 'Part 4', questions: [] },
+                    { id: 5, name: 'Part 5', questions: [] },
+                    { id: 6, name: 'Part 6', questions: [] },
+                    { id: 7, name: 'Part 7', questions: [] }
+                ]);
+            } else {
+                alert(`Error: ${data.message}`);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Network error. Please try again.");
+        }
     };
 
     return (
@@ -77,8 +143,8 @@ export default function ManualExamBuilder() {
                             key={p.id}
                             onClick={() => setActivePart(p.id)}
                             className={`w-full text-left px-4 py-3 border-l-4 transition-all ${activePart === p.id
-                                    ? 'bg-white border-blue-600 text-blue-700 font-bold shadow-sm'
-                                    : 'border-transparent text-gray-600 hover:bg-gray-100'
+                                ? 'bg-white border-blue-600 text-blue-700 font-bold shadow-sm'
+                                : 'border-transparent text-gray-600 hover:bg-gray-100'
                                 }`}
                         >
                             {p.name} <span className="text-xs font-normal text-gray-400 ml-1">({p.questions.length})</span>
@@ -124,10 +190,34 @@ export default function ManualExamBuilder() {
                                             className="w-full p-2 border rounded focus:border-blue-500 outline-none"
                                         />
                                     </div>
-                                    <input type="text" placeholder="Option A" className="w-full p-2 border rounded text-sm" />
-                                    <input type="text" placeholder="Option B" className="w-full p-2 border rounded text-sm" />
-                                    <input type="text" placeholder="Option C" className="w-full p-2 border rounded text-sm" />
-                                    <input type="text" placeholder="Option D" className="w-full p-2 border rounded text-sm" />
+                                    <input
+                                        type="text"
+                                        placeholder="Option A"
+                                        value={q.optionA || ''}
+                                        onChange={(e) => updateQuestion(activePart - 1, qIdx, 'optionA', e.target.value)}
+                                        className="w-full p-2 border rounded text-sm"
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Option B"
+                                        value={q.optionB || ''}
+                                        onChange={(e) => updateQuestion(activePart - 1, qIdx, 'optionB', e.target.value)}
+                                        className="w-full p-2 border rounded text-sm"
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Option C"
+                                        value={q.optionC || ''}
+                                        onChange={(e) => updateQuestion(activePart - 1, qIdx, 'optionC', e.target.value)}
+                                        className="w-full p-2 border rounded text-sm"
+                                    />
+                                    <input
+                                        type="text"
+                                        placeholder="Option D"
+                                        value={q.optionD || ''}
+                                        onChange={(e) => updateQuestion(activePart - 1, qIdx, 'optionD', e.target.value)}
+                                        className="w-full p-2 border rounded text-sm"
+                                    />
                                 </div>
 
                                 <div className="flex items-center justify-between">

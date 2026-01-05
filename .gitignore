@@ -2,31 +2,42 @@
 node_modules/
 frontend/node_modules/
 
-# Environment variables
+# Environment
 .env
 .env.local
-.env.production
+
+# Build
+frontend/.next/
+frontend/out/
+frontend/build/
 
 # Logs
+*.log
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 
-# Build outputs
-dist/
-build/
-.next/
-out/
-
-# IDE files
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# OS files
+# OS
 .DS_Store
 Thumbs.db
 
-# Temp
-temp/.en
+# IDE
+.vscode/
+.idea/
+
+# Excel temp files
+~$*.xlsx
+~$*.xls
+
+# Uploads
+uploads/
+extracted-*/
+
+# Test files (optional)
+test*.js
+debug*.js
+*_dump.json
+*_error.txt
+*_result.txt
+
+# Old backups
+*.old.js
+*.append

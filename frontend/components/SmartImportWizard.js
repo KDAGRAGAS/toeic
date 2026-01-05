@@ -47,11 +47,11 @@ export default function SmartImportWizard() {
                 if (row.Part) parts.add(row.Part);
 
                 // Critical Checks
-                if (!row.Q_Number) errors.push(`Row ${rowNum}: Missing Q_Number`);
-                if (!row.Correct_Answer && row.Part) errors.push(`Row ${rowNum}: Missing Correct_Answer`);
+                if (!row.QuestionNumber) errors.push(`Row ${rowNum}: Missing QuestionNumber`);
+                if (!row.CorrectAnswer && row.Part) errors.push(`Row ${rowNum}: Missing CorrectAnswer`);
                 if (row.Part && ![1, 2, 3, 4, 5, 6, 7].includes(parseInt(row.Part))) errors.push(`Row ${rowNum}: Invalid Part ${row.Part}`);
 
-                if (row.Part && row.Q_Number) validRows++;
+                if (row.Part && row.QuestionNumber) validRows++;
             });
 
             setAnalysis({
@@ -86,8 +86,13 @@ export default function SmartImportWizard() {
         formData.append('title', excelFile.name.replace('.xlsx', ''));
 
         try {
+            const token = JSON.parse(localStorage.getItem('userInfo') || '{}')?.token;
+
             const res = await fetch('http://localhost:5000/api/exams/import', {
                 method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
                 body: formData
             });
             const data = await res.json();
